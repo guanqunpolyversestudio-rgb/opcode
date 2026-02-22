@@ -3,15 +3,10 @@ import { api } from '@/lib/api';
 import { getEnvironmentInfo } from '@/lib/apiAdapter';
 import type { ClaudeStreamMessage } from '../AgentExecution';
 
-// Conditional import for Tauri
-let tauriListen: any;
-try {
-  if (typeof window !== 'undefined' && window.__TAURI__) {
-    tauriListen = require('@tauri-apps/api/event').listen;
-  }
-} catch (e) {
-  console.log('[useClaudeMessages] Tauri event API not available, using web mode');
-}
+// Tauri API imports - always available in bundle, guarded at runtime
+import { listen as tauriListenFn } from '@tauri-apps/api/event';
+
+const isTauriEnv = typeof window !== 'undefined' && !!(window.__TAURI__ || window.__TAURI_INTERNALS__);
 
 interface UseClaudeMessagesOptions {
   onSessionInfo?: (info: { sessionId: string; projectId: string }) => void;
@@ -135,10 +130,10 @@ export function useClaudeMessages(options: UseClaudeMessagesOptions = {}) {
       const envInfo = getEnvironmentInfo();
       console.log('[TRACE] Environment info:', envInfo);
       
-      if (envInfo.isTauri && tauriListen) {
+      if (envInfo.isTauri && isTauriEnv) {
         // Tauri mode - use Tauri's event system
         console.log('[TRACE] Setting up Tauri event listener for claude-stream');
-        eventListenerRef.current = await tauriListen("claude-stream", (event: any) => {
+        eventListenerRef.current = await tauriListenFn("claude-stream", (event: any) => {
           console.log('[TRACE] Tauri event received:', event);
           try {
             const message = JSON.parse(event.payload) as ClaudeStreamMessage;

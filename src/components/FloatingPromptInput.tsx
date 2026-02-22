@@ -24,18 +24,13 @@ import { SlashCommandPicker } from "./SlashCommandPicker";
 import { ImagePreview } from "./ImagePreview";
 import { type FileEntry, type SlashCommand } from "@/lib/api";
 
-// Conditional import for Tauri webview window
-let tauriGetCurrentWebviewWindow: any;
-try {
-  if (typeof window !== 'undefined' && window.__TAURI__) {
-    tauriGetCurrentWebviewWindow = require("@tauri-apps/api/webviewWindow").getCurrentWebviewWindow;
-  }
-} catch (e) {
-  console.log('[FloatingPromptInput] Tauri webview API not available, using web mode');
-}
+// Tauri API imports - always available in bundle, guarded at runtime
+import { getCurrentWebviewWindow as tauriGetCurrentWebviewWindow } from '@tauri-apps/api/webviewWindow';
+
+const isTauriEnv = typeof window !== 'undefined' && !!(window.__TAURI__ || window.__TAURI_INTERNALS__);
 
 // Web-compatible replacement
-const getCurrentWebviewWindow = tauriGetCurrentWebviewWindow || (() => ({ listen: () => Promise.resolve(() => {}) }));
+const getCurrentWebviewWindow = isTauriEnv ? tauriGetCurrentWebviewWindow : (() => ({ listen: () => Promise.resolve(() => {}), onDragDropEvent: () => Promise.resolve(() => {}) }));
 
 interface FloatingPromptInputProps {
   /**
